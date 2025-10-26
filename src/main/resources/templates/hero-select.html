@@ -1,0 +1,484 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>失控法印 - 英雄选择</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+    <style>
+        .hero-select-container {
+            min-height: 100vh;
+            padding: 40px 20px;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+            position: relative;
+        }
+        
+        .hero-select-container::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><defs><pattern id="magic" x="0" y="0" width="50" height="50" patternUnits="userSpaceOnUse"><circle cx="25" cy="25" r="2" fill="white" opacity="0.1"/><path d="M10,10 L40,40 M40,10 L10,40" stroke="white" stroke-width="0.5" opacity="0.1"/></pattern></defs><rect width="100" height="100" fill="url(%23magic)"/></svg>');
+            opacity: 0.1;
+        }
+        
+        .header-section {
+            text-align: center;
+            margin-bottom: 50px;
+            position: relative;
+            z-index: 1;
+        }
+        
+        .user-info {
+            display: inline-block;
+            background: rgba(78, 205, 196, 0.2);
+            padding: 10px 20px;
+            border-radius: 25px;
+            margin-bottom: 20px;
+            border: 1px solid #4ecdc4;
+        }
+        
+        .user-name {
+            color: #4ecdc4;
+            font-weight: bold;
+            font-size: 1.1rem;
+        }
+        
+        .hero-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
+            gap: 40px;
+            margin: 50px 0;
+            position: relative;
+            z-index: 1;
+        }
+        
+        .hero-card {
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 20px;
+            padding: 40px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.4s ease;
+            border: 3px solid transparent;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .hero-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.1), transparent);
+            transition: left 0.6s;
+        }
+        
+        .hero-card:hover::before {
+            left: 100%;
+        }
+        
+        .hero-card:hover {
+            transform: translateY(-15px) scale(1.03);
+            box-shadow: 0 25px 50px rgba(0, 0, 0, 0.4);
+        }
+        
+        .hero-card.selected {
+            border-color: #ff6b6b;
+            background: rgba(255, 107, 107, 0.2);
+            box-shadow: 0 25px 50px rgba(255, 107, 107, 0.4);
+            transform: translateY(-10px) scale(1.02);
+        }
+        
+        .hero-avatar {
+            width: 120px;
+            height: 120px;
+            border-radius: 50%;
+            margin: 0 auto 25px;
+            background: linear-gradient(45deg, #4ecdc4, #45b7d1);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 3rem;
+            color: white;
+            box-shadow: 0 10px 30px rgba(78, 205, 196, 0.3);
+            transition: all 0.3s ease;
+            overflow: hidden;
+            position: relative;
+        }
+        
+        .hero-avatar img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            border-radius: 50%;
+        }
+        
+        .hero-card:hover .hero-avatar {
+            transform: scale(1.1);
+            box-shadow: 0 15px 40px rgba(78, 205, 196, 0.5);
+        }
+        
+        .hero-card.selected .hero-avatar {
+            background: linear-gradient(45deg, #ff6b6b, #ee5a24);
+            box-shadow: 0 15px 40px rgba(255, 107, 107, 0.5);
+        }
+        
+        .hero-name {
+            font-size: 2rem;
+            font-weight: bold;
+            margin-bottom: 15px;
+            color: #ffffff;
+        }
+        
+        .hero-title {
+            font-size: 1.1rem;
+            color: #4ecdc4;
+            margin-bottom: 20px;
+            font-weight: bold;
+        }
+        
+        .hero-description {
+            font-size: 1rem;
+            color: #a0a0a0;
+            line-height: 1.6;
+            margin-bottom: 25px;
+        }
+        
+        .hero-stats {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            margin-bottom: 25px;
+        }
+        
+        .stat-item {
+            background: rgba(255, 255, 255, 0.1);
+            padding: 15px;
+            border-radius: 10px;
+            text-align: center;
+        }
+        
+        .stat-label {
+            font-size: 0.9rem;
+            color: #a0a0a0;
+            margin-bottom: 5px;
+        }
+        
+        .stat-value {
+            font-size: 1.2rem;
+            font-weight: bold;
+            color: #ffffff;
+        }
+        
+        .hero-ability {
+            background: rgba(78, 205, 196, 0.1);
+            border: 1px solid #4ecdc4;
+            border-radius: 10px;
+            padding: 15px;
+            margin-bottom: 25px;
+        }
+        
+        .ability-title {
+            font-size: 1rem;
+            font-weight: bold;
+            color: #4ecdc4;
+            margin-bottom: 8px;
+        }
+        
+        .ability-description {
+            font-size: 0.9rem;
+            color: #ffffff;
+            line-height: 1.4;
+        }
+        
+        .select-button {
+            width: 100%;
+            padding: 15px;
+            background: linear-gradient(45deg, #4ecdc4, #44a08d);
+            color: white;
+            border: none;
+            border-radius: 12px;
+            font-size: 1.1rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(78, 205, 196, 0.4);
+        }
+        
+        .select-button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(78, 205, 196, 0.6);
+        }
+        
+        .select-button.selected {
+            background: linear-gradient(45deg, #ff6b6b, #ee5a24);
+            box-shadow: 0 6px 20px rgba(255, 107, 107, 0.6);
+        }
+        
+        .action-buttons {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 20px;
+            margin-top: 50px;
+            position: relative;
+            z-index: 1;
+        }
+        
+        .btn-start {
+            padding: 18px 40px;
+            font-size: 1.2rem;
+            background: linear-gradient(45deg, #ff6b6b, #ee5a24);
+            color: white;
+            border: none;
+            border-radius: 15px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 6px 20px rgba(255, 107, 107, 0.4);
+            text-decoration: none;
+            display: inline-block;
+        }
+        
+        .btn-start:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 25px rgba(255, 107, 107, 0.6);
+            text-decoration: none;
+            color: white;
+        }
+        
+        .btn-start:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+        
+        .btn-logout {
+            padding: 18px 40px;
+            font-size: 1.2rem;
+            background: rgba(255, 255, 255, 0.1);
+            color: #a0a0a0;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 15px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-decoration: none;
+            display: inline-block;
+        }
+        
+        .btn-logout:hover {
+            background: rgba(255, 255, 255, 0.2);
+            color: #ffffff;
+            transform: translateY(-3px);
+            text-decoration: none;
+        }
+        
+        .btn-statistics {
+            padding: 18px 40px;
+            font-size: 1.2rem;
+            background: rgba(78, 205, 196, 0.2);
+            color: #4ecdc4;
+            border: 1px solid #4ecdc4;
+            border-radius: 15px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-decoration: none;
+            display: inline-block;
+        }
+        
+        .btn-statistics:hover {
+            background: rgba(78, 205, 196, 0.3);
+            color: #ffffff;
+            transform: translateY(-3px);
+            text-decoration: none;
+        }
+        
+        .game-rules {
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 15px;
+            padding: 30px;
+            margin-top: 50px;
+            border-left: 4px solid #4ecdc4;
+        }
+        
+        .rules-title {
+            color: #4ecdc4;
+            font-size: 1.3rem;
+            font-weight: bold;
+            margin-bottom: 20px;
+        }
+        
+        .rules-content {
+            color: #a0a0a0;
+            line-height: 1.6;
+        }
+        
+        .rules-content h4 {
+            color: #ffffff;
+            margin: 20px 0 10px 0;
+        }
+        
+        .rules-content ul {
+            margin: 10px 0;
+            padding-left: 20px;
+        }
+        
+        .rules-content li {
+            margin-bottom: 8px;
+        }
+    </style>
+</head>
+<body>
+    <div class="hero-select-container">
+        <div class="header-section">
+            <div class="user-info">
+                <span class="user-name" th:text="'欢迎，' + ${user.username} + '！'"></span>
+            </div>
+            <h1 class="game-title">选择你的英雄</h1>
+            <p class="subtitle">每位英雄都有独特的天赋，选择适合你策略的英雄</p>
+        </div>
+        
+        <!-- 消息提示 -->
+        <div th:if="${message}" class="alert alert-success" th:text="${message}"></div>
+        <div th:if="${error}" class="alert alert-danger" th:text="${error}"></div>
+        
+        <!-- 英雄选择表单 -->
+        <form th:action="@{/hero/select}" method="post" id="heroForm">
+            <div class="hero-grid">
+                <div th:each="hero : ${heroes}" class="hero-card" th:data-hero="${hero}" onclick="selectHero(this.dataset.hero)">
+                    <div class="hero-avatar">
+                        <img th:src="@{/images/{heroName}.png(heroName=${hero == '伊格尼斯' ? 'ignis' : 'silas'})}" th:alt="${hero}" th:title="${hero}">
+                    </div>
+                    <h3 class="hero-name" th:text="${hero}"></h3>
+                    <div class="hero-title" th:text="${hero == '伊格尼斯' ? '狂热之心' : '静心冥想'}" th:if="${hero == '伊格尼斯' || hero == '塞拉斯'}"></div>
+                    
+                    <div class="hero-description" th:text="${hero == '伊格尼斯' ? '一位充满激情的火焰法师，在危险中寻找力量' : '一位冷静的冥想大师，善于控制魔法的反噬'}" th:if="${hero == '伊格尼斯' || hero == '塞拉斯'}"></div>
+                    
+                    <div class="hero-stats">
+                        <div class="stat-item">
+                            <div class="stat-label">生命值</div>
+                            <div class="stat-value">30</div>
+                        </div>
+                        <div class="stat-item">
+                            <div class="stat-label">初始反噬</div>
+                            <div class="stat-value">0</div>
+                        </div>
+                    </div>
+                    
+                    <div class="hero-ability" th:if="${hero == '伊格尼斯' || hero == '塞拉斯'}">
+                        <div class="ability-title" th:text="${hero == '伊格尼斯' ? '狂热之心' : '静心冥想'}"></div>
+                        <div class="ability-description" th:text="${hero == '伊格尼斯' ? '当反噬值超过8时，造成的伤害+3' : '每回合反噬值额外降低1点'}"></div>
+                    </div>
+                    
+                    <button type="button" class="select-button" th:data-hero="${hero}" onclick="selectHero(this.dataset.hero)" th:text="'选择 ' + ${hero}"></button>
+                </div>
+            </div>
+            
+            <div class="action-buttons">
+                <button type="submit" class="btn-start" id="startButton" disabled>开始游戏</button>
+                <a th:href="@{/statistics}" class="btn-statistics">游戏统计</a>
+                <a th:href="@{/user/logout}" class="btn-logout">退出登录</a>
+            </div>
+            
+            <input type="hidden" name="selectedHero" id="selectedHero" value="">
+        </form>
+        
+        <!-- 游戏规则说明 -->
+        <div class="game-rules">
+            <h3 class="rules-title">游戏规则</h3>
+            <div class="rules-content">
+                <h4>🎯 胜利条件</h4>
+                <p>将对手的生命值降为0即可获胜。</p>
+                
+                <h4>⚡ 反噬系统</h4>
+                <p>这是游戏的核心机制：</p>
+                <ul>
+                    <li>使用法术会累积反噬值，而不是消耗资源</li>
+                    <li>反噬值超过10时，每回合会受到5点反噬伤害</li>
+                    <li>每回合开始时会自动降低1点反噬值</li>
+                    <li>在危险与力量之间做出选择！</li>
+                </ul>
+                
+                <h4>🔄 回合流程</h4>
+                <ul>
+                    <li><strong>调息阶段：</strong>反噬值降低1点，检查反噬伤害</li>
+                    <li><strong>感知阶段：</strong>从牌库抽取2张牌</li>
+                    <li><strong>吟唱阶段：</strong>使用手牌进行攻击或防御</li>
+                    <li><strong>休止阶段：</strong>结束回合，轮到对手</li>
+                </ul>
+                
+                <h4>🎴 卡牌类型</h4>
+                <p>游戏中有7种不同的卡牌，包括伤害、治疗、抽牌、反噬控制等效果。</p>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        let selectedHero = null;
+        
+        function selectHero(heroName) {
+            // 移除之前的选择
+            document.querySelectorAll('.hero-card').forEach(card => {
+                card.classList.remove('selected');
+            });
+            
+            document.querySelectorAll('.select-button').forEach(button => {
+                button.classList.remove('selected');
+                button.textContent = button.textContent.replace('已选择', '选择');
+            });
+            
+            // 选择新的英雄
+            const heroCard = event.currentTarget;
+            heroCard.classList.add('selected');
+            
+            const selectButton = heroCard.querySelector('.select-button');
+            selectButton.classList.add('selected');
+            selectButton.textContent = '已选择 ' + heroName;
+            
+            selectedHero = heroName;
+            document.getElementById('selectedHero').value = heroName;
+            document.getElementById('startButton').disabled = false;
+            
+            // 添加选择动画
+            heroCard.style.animation = 'pulse 0.6s ease-in-out';
+            setTimeout(() => {
+                heroCard.style.animation = '';
+            }, 600);
+        }
+        
+        // 添加页面加载动画
+        document.addEventListener('DOMContentLoaded', function() {
+            const heroCards = document.querySelectorAll('.hero-card');
+            heroCards.forEach((card, index) => {
+                card.style.opacity = '0';
+                card.style.transform = 'translateY(50px)';
+                
+                setTimeout(() => {
+                    card.style.transition = 'all 0.6s ease';
+                    card.style.opacity = '1';
+                    card.style.transform = 'translateY(0)';
+                }, index * 200);
+            });
+        });
+        
+        // 添加悬停效果
+        document.querySelectorAll('.hero-card').forEach(card => {
+            card.addEventListener('mouseenter', function() {
+                if (!this.classList.contains('selected')) {
+                    this.style.transform = 'translateY(-15px) scale(1.03)';
+                }
+            });
+            
+            card.addEventListener('mouseleave', function() {
+                if (!this.classList.contains('selected')) {
+                    this.style.transform = 'translateY(0) scale(1)';
+                }
+            });
+        });
+    </script>
+</body>
+</html>

@@ -27,11 +27,14 @@ public class Card {
     @Column(name = "opponent_backlash_increase")
     private Integer opponentBacklashIncrease = 0;
     
+    @Column(name = "draw_weight")
+    private Integer drawWeight = 1;
+    
     // 构造函数
     public Card() {}
-    
+
     public Card(String cardName, Integer damage, Integer healing, Integer backlashCost, 
-               Integer drawCards, Integer selfBacklashReduce, Integer opponentBacklashIncrease) {
+               Integer drawCards, Integer selfBacklashReduce, Integer opponentBacklashIncrease, Integer drawWeight) {
         this.cardName = cardName;
         this.damage = damage;
         this.healing = healing;
@@ -39,6 +42,7 @@ public class Card {
         this.drawCards = drawCards;
         this.selfBacklashReduce = selfBacklashReduce;
         this.opponentBacklashIncrease = opponentBacklashIncrease;
+        this.drawWeight = drawWeight;
     }
     
     // Getter 和 Setter 方法
@@ -96,5 +100,13 @@ public class Card {
     
     public void setOpponentBacklashIncrease(Integer opponentBacklashIncrease) {
         this.opponentBacklashIncrease = opponentBacklashIncrease;
+    }
+    
+    public Integer getDrawWeight() {
+        return drawWeight;
+    }
+    
+    public void setDrawWeight(Integer drawWeight) {
+        this.drawWeight = drawWeight;
     }
 }

@@ -1,10 +1,10 @@
 -- =================================================================
--- 《失控法印：源力风暴》完整数据库设计
+-- 《失控法印》完整数据库设计
 -- =================================================================
 
 -- 1. 创建数据库
-CREATE DATABASE IF NOT EXISTS source_storm_db CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
-USE source_storm_db;
+CREATE DATABASE IF NOT EXISTS GameDB CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+USE GameDB;
 
 -- =================================================================
 -- 用户相关表
@@ -51,9 +51,9 @@ CREATE TABLE IF NOT EXISTS cards (
     `damage` INT DEFAULT 0 COMMENT '伤害值',
     `healing` INT DEFAULT 0 COMMENT '回复值',
     `backlash_cost` INT DEFAULT 0 COMMENT '不稳定性消耗（正数增加，负数减少）',
-    `draw_cards` INT DEFAULT 0 COMMENT '抽牌数量',
     `self_backlash_reduce` INT DEFAULT 0 COMMENT '自身反噬降低',
-    `opponent_backlash_increase` INT DEFAULT 0 COMMENT '对手反噬增加'
+    `opponent_backlash_increase` INT DEFAULT 0 COMMENT '对手反噬增加',
+    `draw_weight` INT DEFAULT 1 COMMENT '抽取权重（数值越高，抽到的概率越大）'
 ) COMMENT='卡牌基础信息表';
 
 
@@ -80,15 +80,15 @@ CREATE INDEX idx_cards_card_name ON cards(card_name);
 
 -- 插入英雄数据
 INSERT INTO heroes (hero_name, talent_name, talent_effect_type, effect_value, condition_value) VALUES
-('伊格尼斯', '狂热之心', 'BONUS_DAMAGE_ON_HIGH_BACKLASH', 2, 10),
+('伊格尼斯', '狂热之心', 'BONUS_DAMAGE_ON_HIGH_BACKLASH', 3, 8),
 ('塞拉斯', '静心冥想', 'EXTRA_BACKLASH_REDUCTION_PER_TURN', 1, 0);
 
--- 插入卡牌示例数据（根据GamePlan.md中的7张卡牌）
-INSERT INTO cards (card_name, damage, healing, backlash_cost, draw_cards, self_backlash_reduce, opponent_backlash_increase) VALUES
-('魔力飞弹', 4, 0, 1, 0, 0, 0),
-('炎爆术', 12, 0, 5, 0, 0, 0),
-('生命回流', 0, 5, 2, 0, 0, 0),
-('精神冥想', 0, 0, 0, 0, 5, 0),
-('能量符文', 0, 0, 3, 2, 0, 0),
-('腐蚀诅咒', 2, 0, 2, 0, 0, 3),
-('连锁闪电', 6, 0, 4, 1, 0, 0);
+-- 插入卡牌示例数据（根据Adjustment.md中的7张卡牌设计）
+INSERT INTO cards (card_name, damage, healing, backlash_cost, self_backlash_reduce, opponent_backlash_increase, draw_weight) VALUES
+('魔力飞弹', 3, 0, 2, 0, 0, 25),
+('炎爆术', 12, 0, 8, 0, 0, 10),
+('生命回流', 0, 5, 3, 0, 0, 20),
+('精神冥想', 0, 0, 1, 4, 0, 20),
+('能量符文', 0, 0, 4, 8, 0, 12),
+('腐蚀诅咒', 2, 0, 3, 0, 4, 15),
+('连锁闪电', 7, 0, 5, 0, 0, 18);

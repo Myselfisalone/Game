@@ -1,0 +1,451 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>失控法印 - 游戏结果</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+    <style>
+        .result-container {
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+            position: relative;
+            padding: 40px 20px;
+        }
+        
+        .result-container::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><defs><pattern id="result" x="0" y="0" width="40" height="40" patternUnits="userSpaceOnUse"><circle cx="20" cy="20" r="2" fill="white" opacity="0.1"/><path d="M10,10 L30,30 M30,10 L10,30" stroke="white" stroke-width="0.5" opacity="0.1"/></pattern></defs><rect width="100" height="100" fill="url(%23result)"/></svg>');
+            opacity: 0.1;
+        }
+        
+        .result-card {
+            width: 100%;
+            max-width: 600px;
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(15px);
+            border-radius: 25px;
+            border: 2px solid rgba(255, 255, 255, 0.2);
+            padding: 50px;
+            text-align: center;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.4);
+            position: relative;
+            z-index: 1;
+        }
+        
+        .result-icon {
+            font-size: 5rem;
+            margin-bottom: 30px;
+            animation: bounce 2s infinite;
+        }
+        
+        .result-win .result-icon {
+            color: #2ed573;
+            text-shadow: 0 0 30px rgba(46, 213, 115, 0.5);
+        }
+        
+        .result-loss .result-icon {
+            color: #ff4757;
+            text-shadow: 0 0 30px rgba(255, 71, 87, 0.5);
+        }
+        
+        @keyframes bounce {
+            0%, 20%, 50%, 80%, 100% { transform: translateY(0); }
+            40% { transform: translateY(-20px); }
+            60% { transform: translateY(-10px); }
+        }
+        
+        .result-title {
+            font-size: 3.5rem;
+            font-weight: bold;
+            margin-bottom: 20px;
+            background: linear-gradient(45deg, #ff6b6b, #4ecdc4);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            animation: gradientShift 3s ease-in-out infinite;
+        }
+        
+        .result-win .result-title {
+            color: #2ed573;
+            text-shadow: 0 0 20px rgba(46, 213, 115, 0.5);
+        }
+        
+        .result-loss .result-title {
+            color: #ff4757;
+            text-shadow: 0 0 20px rgba(255, 71, 87, 0.5);
+        }
+        
+        .result-subtitle {
+            font-size: 1.3rem;
+            color: #a0a0a0;
+            margin-bottom: 40px;
+            line-height: 1.6;
+        }
+        
+        .game-summary {
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 15px;
+            padding: 30px;
+            margin: 40px 0;
+            border-left: 4px solid #4ecdc4;
+        }
+        
+        .summary-title {
+            color: #4ecdc4;
+            font-size: 1.4rem;
+            font-weight: bold;
+            margin-bottom: 25px;
+        }
+        
+        .summary-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 25px;
+            margin-bottom: 25px;
+        }
+        
+        .summary-item {
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 12px;
+            padding: 20px;
+            text-align: center;
+        }
+        
+        .summary-label {
+            font-size: 0.9rem;
+            color: #a0a0a0;
+            margin-bottom: 8px;
+        }
+        
+        .summary-value {
+            font-size: 1.5rem;
+            font-weight: bold;
+            color: #ffffff;
+        }
+        
+        
+        .action-buttons {
+            display: flex;
+            justify-content: center;
+            gap: 25px;
+            margin-top: 40px;
+        }
+        
+        .btn-action {
+            padding: 18px 35px;
+            font-size: 1.2rem;
+            font-weight: bold;
+            border: none;
+            border-radius: 15px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-decoration: none;
+            display: inline-block;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .btn-play-again {
+            background: linear-gradient(45deg, #4ecdc4, #44a08d);
+            color: white;
+            box-shadow: 0 6px 20px rgba(78, 205, 196, 0.4);
+        }
+        
+        .btn-play-again:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 25px rgba(78, 205, 196, 0.6);
+        }
+        
+        .btn-stats {
+            background: linear-gradient(45deg, #96ceb4, #85c1e9);
+            color: white;
+            box-shadow: 0 6px 20px rgba(150, 206, 180, 0.4);
+        }
+        
+        .btn-stats:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 25px rgba(150, 206, 180, 0.6);
+        }
+        
+        .celebration-effect {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            pointer-events: none;
+            overflow: hidden;
+        }
+        
+        .celebration-particle {
+            position: absolute;
+            width: 10px;
+            height: 10px;
+            background: #4ecdc4;
+            border-radius: 50%;
+            animation: celebrate 3s ease-out infinite;
+        }
+        
+        @keyframes celebrate {
+            0% {
+                transform: translateY(100vh) rotate(0deg);
+                opacity: 1;
+            }
+            100% {
+                transform: translateY(-100px) rotate(360deg);
+                opacity: 0;
+            }
+        }
+        
+        .user-info {
+            background: rgba(78, 205, 196, 0.2);
+            border: 1px solid #4ecdc4;
+            border-radius: 15px;
+            padding: 20px;
+            margin-bottom: 30px;
+        }
+        
+        .user-name {
+            color: #4ecdc4;
+            font-size: 1.3rem;
+            font-weight: bold;
+            margin-bottom: 10px;
+        }
+        
+        .user-stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+            gap: 15px;
+        }
+        
+        .hero-display {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            margin-bottom: 10px;
+        }
+        
+        .hero-avatar-small {
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            overflow: hidden;
+            box-shadow: 0 2px 8px rgba(78, 205, 196, 0.3);
+        }
+        
+        .hero-avatar-small img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+        
+        .user-stat {
+            text-align: center;
+        }
+        
+        .user-stat-value {
+            font-size: 1.5rem;
+            font-weight: bold;
+            color: #ffffff;
+            margin-bottom: 5px;
+        }
+        
+        .user-stat-label {
+            font-size: 0.9rem;
+            color: #a0a0a0;
+        }
+        
+        /* 响应式设计 */
+        @media (max-width: 768px) {
+            .result-card {
+                padding: 30px 20px;
+            }
+            
+            .result-title {
+                font-size: 2.5rem;
+            }
+            
+            .result-icon {
+                font-size: 4rem;
+            }
+            
+            .action-buttons {
+                flex-direction: column;
+                align-items: center;
+            }
+            
+            .btn-action {
+                width: 100%;
+                max-width: 300px;
+            }
+            
+            .summary-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+        
+        /* 特殊效果 */
+        .magic-border {
+            position: relative;
+        }
+        
+        .magic-border::before {
+            content: '';
+            position: absolute;
+            top: -2px;
+            left: -2px;
+            right: -2px;
+            bottom: -2px;
+            background: linear-gradient(45deg, #4ecdc4, #ff6b6b, #4ecdc4);
+            border-radius: 25px;
+            z-index: -1;
+            animation: borderGlow 2s linear infinite;
+        }
+        
+        @keyframes borderGlow {
+            0%, 100% { opacity: 0.5; }
+            50% { opacity: 1; }
+        }
+    </style>
+</head>
+<body>
+    <div class="result-container">
+        <!-- 庆祝效果 -->
+        <div class="celebration-effect" th:if="${isWin}">
+            <div class="celebration-particle" style="left: 10%; animation-delay: 0s;"></div>
+            <div class="celebration-particle" style="left: 20%; animation-delay: 0.5s;"></div>
+            <div class="celebration-particle" style="left: 30%; animation-delay: 1s;"></div>
+            <div class="celebration-particle" style="left: 40%; animation-delay: 1.5s;"></div>
+            <div class="celebration-particle" style="left: 50%; animation-delay: 2s;"></div>
+            <div class="celebration-particle" style="left: 60%; animation-delay: 0.3s;"></div>
+            <div class="celebration-particle" style="left: 70%; animation-delay: 0.8s;"></div>
+            <div class="celebration-particle" style="left: 80%; animation-delay: 1.3s;"></div>
+            <div class="celebration-particle" style="left: 90%; animation-delay: 1.8s;"></div>
+        </div>
+        
+        <div class="result-card magic-border" th:class="${isWin ? 'result-win' : 'result-loss'}">
+            <!-- 结果图标 -->
+            <div class="result-icon" th:text="${isWin ? '🏆' : '💀'}"></div>
+            
+            <!-- 结果标题 -->
+            <h1 class="result-title" th:text="${isWin ? '胜利！' : '失败！'}"></h1>
+            
+            <!-- 结果副标题 -->
+            <p class="result-subtitle" th:text="${isWin ? '恭喜你战胜了AI！你的魔法掌控力令人印象深刻。' : '很遗憾，AI的魔法更胜一筹。不过失败是成功之母，再来一局吧！'}"></p>
+            
+            <!-- 用户信息 -->
+            <div class="user-info">
+                <div class="user-name" th:text="'玩家：' + ${user.username}"></div>
+                <div class="user-stats">
+                    <div class="user-stat">
+                        <div class="hero-display">
+                            <div class="hero-avatar-small">
+                                <img th:src="@{/images/{heroName}.png(heroName=${gameState.humanPlayer.heroName == '伊格尼斯' ? 'ignis' : 'silas'})}" th:alt="${gameState.humanPlayer.heroName}">
+                            </div>
+                            <div class="user-stat-value" th:text="${gameState.humanPlayer.heroName}"></div>
+                        </div>
+                        <div class="user-stat-label">使用英雄</div>
+                    </div>
+                    <div class="user-stat">
+                        <div class="hero-display">
+                            <div class="hero-avatar-small">
+                                <img th:src="@{/images/{heroName}.png(heroName=${gameState.aiPlayer.heroName == '伊格尼斯' ? 'ignis' : 'silas'})}" th:alt="${gameState.aiPlayer.heroName}">
+                            </div>
+                            <div class="user-stat-value" th:text="${gameState.aiPlayer.heroName}"></div>
+                        </div>
+                        <div class="user-stat-label">AI英雄</div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- 游戏总结 -->
+            <div class="game-summary">
+                <h3 class="summary-title">游戏总结</h3>
+                
+                <div class="summary-grid">
+                    <div class="summary-item">
+                        <div class="summary-label">最终血量</div>
+                        <div class="summary-value" th:text="${gameState.humanPlayer.hp}"></div>
+                    </div>
+                    <div class="summary-item">
+                        <div class="summary-label">最终反噬值</div>
+                        <div class="summary-value" th:text="${gameState.humanPlayer.backlash}"></div>
+                    </div>
+                    <div class="summary-item">
+                        <div class="summary-label">AI最终血量</div>
+                        <div class="summary-value" th:text="${gameState.aiPlayer.hp}"></div>
+                    </div>
+                    <div class="summary-item">
+                        <div class="summary-label">AI最终反噬值</div>
+                        <div class="summary-value" th:text="${gameState.aiPlayer.backlash}"></div>
+                    </div>
+                </div>
+                
+            </div>
+            
+            <!-- 操作按钮 -->
+            <div class="action-buttons">
+                <a th:href="@{/game/restart}" class="btn-action btn-play-again">再来一局</a>
+                <a th:href="@{/statistics}" class="btn-action btn-stats">查看统计</a>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        // 添加页面加载动画
+        document.addEventListener('DOMContentLoaded', function() {
+            const resultCard = document.querySelector('.result-card');
+            resultCard.style.opacity = '0';
+            resultCard.style.transform = 'translateY(50px) scale(0.9)';
+            
+            setTimeout(() => {
+                resultCard.style.transition = 'all 0.8s ease';
+                resultCard.style.opacity = '1';
+                resultCard.style.transform = 'translateY(0) scale(1)';
+            }, 200);
+            
+            // 如果是胜利，添加额外的庆祝效果
+            const isWin = /*[[${isWin}]]*/ false;
+            if (isWin) {
+                setTimeout(() => {
+                    // 添加胜利音效提示（如果需要的话）
+                    console.log('Victory!');
+                }, 1000);
+            }
+        });
+        
+        // 添加按钮点击效果
+        document.querySelectorAll('.btn-action').forEach(button => {
+            button.addEventListener('click', function(e) {
+                // 添加点击动画
+                this.style.transform = 'scale(0.95)';
+                setTimeout(() => {
+                    this.style.transform = '';
+                }, 150);
+            });
+        });
+        
+        // 添加鼠标悬停效果
+        document.querySelectorAll('.summary-item').forEach(item => {
+            item.addEventListener('mouseenter', function() {
+                this.style.transform = 'translateY(-5px)';
+                this.style.boxShadow = '0 10px 25px rgba(0, 0, 0, 0.3)';
+            });
+            
+            item.addEventListener('mouseleave', function() {
+                this.style.transform = 'translateY(0)';
+                this.style.boxShadow = 'none';
+            });
+        });
+    </script>
+</body>
+</html>
